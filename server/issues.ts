@@ -1229,7 +1229,7 @@ export function importUpdates(person: string | null, list: ImportedIssue[]): num
 export function openImported(person: string | null, source: 'linear' | 'github' | 'csv'): IssueExt[] {
   const f = load();
   const me = meOf(person);
-  return f.issues.filter((i) => i.ext?.[source] && !closed(i.status) && sees(f, me, i)).map((i) => i.ext!);
+  return f.issues.filter((i) => i.ext?.[source] && (!closed(i.status) || !closed(i.ext!.state ?? i.status)) && sees(f, me, i)).map((i) => i.ext!);
 }
 
 /** How many to-dos from a source this person sees here, and how many of them are open (Settings › To-dos › Import). */
