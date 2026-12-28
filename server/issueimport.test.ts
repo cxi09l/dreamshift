@@ -502,6 +502,20 @@ test('GitHub: an issue moved to another repository stays as it is, and never clo
   assert.deepEqual(issues.openImported(null, 'github').map((e) => e.github).filter((id) => id?.startsWith('acme/moved')), ['acme/moved#7', 'acme/moved#12']);
 });
 
+test('GitHub: a close there is recorded while the to-do is done here, so a reopen there brings it back (#8643)', async () => {
+  const issue = (state: 'open' | 'closed') => ({ number: 17, title: 'Issue 17', state, labels: [], assignees: [], url: '', created: '2026-01-01T00:00:00Z' });
+  issues.importIssues(null, [fromGithub('acme/reopen', issue('open'), () => null)]);
+  const mine = () => issues.listIssues(null).issues.find((i) => i.ext?.github === 'acme/reopen#17')!;
+  issues.updateIssue({ person: null }, mine().id, { status: 'done' });
+  const gh = (open: string, one: string) => fs.writeFileSync(path.join(dir, '.local', 'bin', 'gh'), `#!/bin/sh\ncase "$*" in *state=open*) ${open} ;; *issues/17*) ${one} ;; esac\n`, { mode: 0o755 });
+  const { importGithub } = await import('./issueimport.ts');
+  gh('', `echo '${JSON.stringify(issue('closed'))}'`);
+  await importGithub(null, ['acme/reopen']);
+  gh(`echo '${JSON.stringify(issue('open'))}'`, '');
+  await importGithub(null, ['acme/reopen']);
+  assert.equal(mine().status, 'backlog');
+});
+
 test('CSV: a label or a group name cut at its limit is kept whole, never half an emoji', () => {
   const { items } = fromCsv(parseCsv(`Title,Labels,Project\nShip it,"${'a'.repeat(29)}🚀x","${'g'.repeat(59)}🚀x"\n`), 'x.csv');
   assert.deepEqual(items[0].labels, ['a'.repeat(29)]);
