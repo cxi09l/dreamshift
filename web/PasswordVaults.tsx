@@ -621,7 +621,7 @@ export function VaultPage({ vault, all, flash, reload, onBack, phone }: { vault:
             )}
             {shown.length > 500 && <div className="muted small pw-pad">{tr("Showing 500 of {n}: search to find the rest.", { n: shown.length })}</div>}
           </div>
-          {archived > 0 && (
+          {(archived > 0 || archive) && (
             <Button variant="ghost" size="sm" className="pw-list-foot" onClick={() => setArchive(!archive)}>
               {archive ? `‹ ${tr("Back to the items")}` : tr("Archive ({n})", { n: archived })}
             </Button>
